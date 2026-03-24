@@ -71,23 +71,15 @@ common:
     virtualService:
       enabled: false
 
-
-  # list of datasources to insert/update
+  # Datasources to provision on startup.
   datasources:
     - name: Prometheus
       type: prometheus
       access: proxy
       orgId: 1
-      url: "http://victoriametrics:8428/ # The URL of your Prometheus server
+      url: "http://victoriametrics:8428"
       isDefault: true
-      jsonData:
-        # Optional: Set Prometheus version for correct features/syntax
-        prometheusVersion: "3.3.0" 
-        # Optional: additional JSON data fields can be added here
-        # timeout: 120 # example timeout setting
-        cacheLevel: 'High'
-      # secureJsonData:
-        # Optional: credentials or other sensitive data can be added here (encrypted by Grafana)
-        # basicAuthPassword: your_password
       basicAuth: false
-      # basicAuthUser: your_user
+      jsonData:
+        prometheusVersion: "3.3.0"
+        cacheLevel: "High"

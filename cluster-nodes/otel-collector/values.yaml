@@ -85,14 +85,14 @@ common:
         check_interval: 1s
         limit_mib: 1024
         spike_limit_mib: 256
-      
+
       ## - We need to build in some of thes like default attributes pulled from env vars, k8sattribute processor, etc...
       # add useful resource attributes
       # resource:
       #   attributes:
       #     - key: environment
       #       value: prod
-      #       action: upsert  
+      #       action: upsert
 
     exporters:
       victoriametrics:
@@ -137,7 +137,6 @@ common:
           max_interval: 30s
           max_elapsed_time: 300s
 
-
     pipelines:
       metrics:
         receivers: [otlp, prometheus-collector]
@@ -151,17 +150,15 @@ common:
         receivers: [otlp]
         processors: [memory_limiter, batch]
         exporters: [clickhouse]
-    
+
     telemetry:
       metrics:
         level: detailed
-
-      traces:
-        processors:
-          - batch:
-            exporter:
-              otlp:
-                protocol: http/protobuf
-                endpoint: http://localhost:4318
-      
-
+      # traces self-telemetry config — to be revisited
+      # traces:
+      #   processors:
+      #     - batch:
+      #       exporter:
+      #         otlp:
+      #           protocol: http/protobuf
+      #           endpoint: http://localhost:4318

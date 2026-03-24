@@ -58,7 +58,6 @@ common:
 
   podSecurityContext:
     fsGroup: 101
-  
+
   # possibly wrong, but needed to expose prom metrics from CH
   # clickhouse.metrics.serviceMonitor.enabled: true
-

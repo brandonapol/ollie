@@ -59,7 +59,7 @@ common:
               path: /var/tempo/blocks
             wal:
               path: /var/tempo/wal
-        # -- To be validated... eventually deprecated for Otel-collector functionality      
+        # -- To be validated... eventually deprecated for Otel-collector functionality
         metrics_generator:
           processor:
             span_metrics: #
@@ -77,9 +77,6 @@ common:
           defaults:
             metrics_generator:
               processors: [service-graphs, span-metrics, local-blocks] #
-
-
-        
 
   resources:
     requests:
