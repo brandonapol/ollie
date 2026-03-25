@@ -11,7 +11,7 @@
 common:
   image:
     repository: grafana/grafana
-    tag: "10.4.2"
+    tag: "12.4.1"
 
   service:
     port: 3000
@@ -70,3 +70,16 @@ common:
   istio:
     virtualService:
       enabled: false
+
+  # Datasources to provision on startup.
+  datasources:
+    - name: Prometheus
+      type: prometheus
+      access: proxy
+      orgId: 1
+      url: "http://victoriametrics:8428"
+      isDefault: true
+      basicAuth: false
+      jsonData:
+        prometheusVersion: "3.3.0"
+        cacheLevel: "High"
