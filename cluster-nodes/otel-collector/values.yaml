@@ -1,0 +1,128 @@
+# cluster-nodes/otel-collector/values.yaml
+#
+# App-specific overrides for the OpenTelemetry Collector.
+# All values live under "common:" — the subchart name.
+# Keys omitted here inherit from helm-templates/common/values.yaml.
+#
+# otelCollector.enabled: true triggers ConfigMap auto-generation and
+# secret-backed env var injection in the Deployment.
+#
+# Required pre-created Secrets (only for enabled exporters that use auth):
+#   vm-external-auth       — key: token          (victoriametricsExternal)
+#   otlp-grpc-auth         — key: token          (otlpGrpc, if needed)
+#   clickhouse-otel-auth   — keys: username, password (clickhouse)
+
+common:
+  image:
+    repository: otel/opentelemetry-collector-contrib
+    tag: "0.100.0"
+
+  service:
+    port: 4317
+    targetPort: 4317
+    extraPorts:
+      - name: otlp-http
+        port: 4318
+        targetPort: 4318
+        protocol: TCP
+      - name: metrics
+        port: 8888
+        targetPort: 8888
+        protocol: TCP
+
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "256Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+
+  livenessProbe:
+    httpGet:
+      path: /
+      port: 13133
+    initialDelaySeconds: 15
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /
+      port: 13133
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+  otelCollector:
+    enabled: true
+
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: "0.0.0.0:4317"
+          http:
+            endpoint: "0.0.0.0:4318"
+
+    processors:
+      batch:
+        timeout: 10s
+        send_batch_size: 1024
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 512
+        spike_limit_mib: 128
+
+    exporters:
+      victoriametrics:
+        enabled: true
+        endpoint: "http://victoriametrics:8428/api/v1/write"
+      victoriametricsExternal:
+        enabled: false
+        endpoint: ""
+        auth:
+          bearerTokenSecretRef: "vm-external-auth"
+      awsCloudwatch:
+        enabled: false
+        region: "us-east-1"
+        namespace: "observability"
+        log_group_name: "/observability/logs"
+        log_stream_name: "otel-stream"
+      awsAMP:
+        enabled: false
+        endpoint: ""
+        region: "us-east-1"
+      otlpGrpc:
+        enabled: false
+        endpoint: ""
+        tls:
+          insecure: true
+        authSecretRef: ""
+      tempo:
+        enabled: true
+        endpoint: "http://tempo:4317"
+        tls:
+          insecure: true
+      clickhouse:
+        enabled: true
+        endpoint: "http://clickhouse:8123"
+        database: "otel"
+        logs_table_name: "otel_logs"
+        authSecretRef: "clickhouse-otel-auth"
+
+    pipelines:
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: []
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: []
+      logs:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: []

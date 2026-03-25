@@ -1,0 +1,121 @@
+# cluster-configs/overrides/values-dev.yaml
+#
+# Single source of truth for the DEV observability environment.
+# This file is consumed in two ways:
+#
+#   1. By the app-of-apps chart (cluster-configs/app-of-apps/) to generate
+#      one ArgoCD Application per entry in the `applications` list.
+#
+#   2. As a valueFile by each generated child Application, providing the
+#      global: and common: overrides that configure the app's common subchart.
+#
+# Helm ignores keys it doesn't know about, so having app-of-apps settings
+# (chartsRepoURL, applications, etc.) in the same file as child-app overrides
+# (global:, common:) is safe — each chart reads only what it uses.
+#
+# ============================================================
+# HOW TO MODIFY THIS FILE
+# ============================================================
+#
+# Maps deep-merge recursively. Write only the keys you want to change.
+# Everything not listed here inherits from the app chart's values.yaml
+# (cluster-nodes/<app>/values.yaml) and ultimately from
+# helm-templates/common/values.yaml.
+#
+# global.*    — Helm special: flows to ALL subcharts without prefix.
+#               Use for env-wide settings (namespace).
+#
+# common.*    — Targets the "common" subchart in each app chart.
+#               Use for everything templates consume (resources, ingress,
+#               otelCollector exporter flags, etc.).
+#
+# Deep key override example:
+#
+#   common:
+#     otelCollector:
+#       exporters:
+#         victoriametricsExternal:
+#           enabled: true      ← only this key changes; all siblings keep defaults
+#
+# ⚠️  Arrays (lists) are REPLACED entirely, not merged.
+#     When overriding a list value you must write the complete desired list.
+#
+# ============================================================
+
+# ------------------------------------------------------------
+# App-of-apps chart settings
+# Replace CHARTS_REPO_URL and VALUES_REPO_URL before applying.
+# ------------------------------------------------------------
+chartsRepoURL: CHARTS_REPO_URL
+valuesRepoURL: VALUES_REPO_URL
+targetRevision: HEAD
+destinationServer: https://kubernetes.default.svc
+destinationNamespace: observability-dev
+project: observability
+environment: dev
+
+# Path to THIS file relative to the root of valuesRepoURL.
+# Used as valueFiles in each generated child Application.
+valuesFile: cluster-configs/overrides/values-dev.yaml
+
+# ------------------------------------------------------------
+# Applications to deploy
+# Add or remove entries to control which apps are deployed.
+# name must match a directory under cluster-nodes/.
+# extraValues are merged last (highest priority) for that app only.
+# ------------------------------------------------------------
+applications:
+  - name: grafana
+    extraValues:
+      # extraValues are merged into the grafana chart's values space.
+      # All overrides targeting the common subchart must be nested under "common:".
+      common:
+        ingress:
+          hosts:
+            - host: grafana.dev.example.com
+              paths:
+                - path: /
+                  pathType: Prefix
+
+  - name: clickhouse
+
+  - name: victoriametrics
+
+  - name: tempo
+
+  - name: otel-collector
+
+# ------------------------------------------------------------
+# Environment overrides
+# Passed as valueFiles to every child Application above.
+# ------------------------------------------------------------
+global:
+  namespace: observability-dev
+
+common:
+  replicaCount: 1
+
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "250m"
+      memory: "256Mi"
+
+  ingress:
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-staging
+
+  # otel-collector: internal stack only in dev
+  otelCollector:
+    exporters:
+      victoriametricsExternal:
+        enabled: false
+      awsCloudwatch:
+        enabled: false
+      awsAMP:
+        enabled: false
+      otlpGrpc:
+        enabled: false
